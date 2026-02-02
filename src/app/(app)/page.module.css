@@ -73,6 +73,11 @@
   box-shadow: var(--shadow);
 }
 
+.statCard:nth-child(4) {
+  background: #dff6ec;
+  border-color: #b7e7d2;
+}
+
 .statCard p {
   color: var(--muted-ink);
   font-size: 12px;

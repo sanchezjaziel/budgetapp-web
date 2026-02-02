@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState, useEffect } from "react";
 import {
@@ -16,12 +16,6 @@ const emptyErrors = {
   description: "",
 };
 
-const accounts = [
-  "Banco Norte · Nómina",
-  "Banco Uno · Crédito",
-  "Cooperativa · Ahorro",
-];
-
 export default function MovementForm({
   isOpen,
   onClose,
@@ -32,12 +26,16 @@ export default function MovementForm({
 }) {
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const [type, setType] = useState(defaultType);
+  const [savingsDirection, setSavingsDirection] = useState("in");
+
   const accountOptions =
-    accounts.length > 0 ? accounts : [
-      { id: "acc-1", name: "Banco Norte", type: "Nomina" },
-      { id: "acc-2", name: "Banco Uno", type: "Credito" },
-      { id: "acc-3", name: "Cooperativa", type: "Ahorro" },
-    ];
+    accounts.length > 0
+      ? accounts
+      : [
+          { id: "acc-1", name: "Banco Norte", type: "Nomina" },
+          { id: "acc-2", name: "Banco Uno", type: "Credito" },
+          { id: "acc-3", name: "Cooperativa", type: "Ahorro" },
+        ];
 
   const [form, setForm] = useState({
     amount: "",
@@ -53,6 +51,7 @@ export default function MovementForm({
   useEffect(() => {
     if (!isOpen) return;
     setType(defaultType);
+    setSavingsDirection("in");
     setForm((prev) => ({
       ...prev,
       date: today,
@@ -75,12 +74,10 @@ export default function MovementForm({
 
   function validate() {
     const next = { ...emptyErrors };
-    const amountValue = Number(
-      String(form.amount).replace(/[$, ]/g, "")
-    );
+    const amountValue = Number(String(form.amount).replace(/[$, ]/g, ""));
 
     if (!form.amount || Number.isNaN(amountValue) || amountValue <= 0) {
-      next.amount = "Ingresa un monto válido.";
+      next.amount = "Ingresa un monto valido.";
     }
     if (!form.date) {
       next.date = "Selecciona una fecha.";
@@ -89,10 +86,10 @@ export default function MovementForm({
       next.account = "Selecciona una cuenta.";
     }
     if (!form.category) {
-      next.category = "Selecciona una categoría.";
+      next.category = "Selecciona una categoria.";
     }
     if (form.description.length > 80) {
-      next.description = "La descripción es muy larga.";
+      next.description = "La descripcion es muy larga.";
     }
 
     setErrors(next);
@@ -103,10 +100,16 @@ export default function MovementForm({
     event.preventDefault();
     if (!validate()) return;
 
+    const amountValue = Number(String(form.amount).replace(/[$, ]/g, ""));
+    const signedAmount =
+      type === "savings" && savingsDirection === "out"
+        ? -Math.abs(amountValue || 0)
+        : Math.abs(amountValue || 0);
+
     const payload = {
       id: `${Date.now()}`,
       type,
-      amount: form.amount,
+      amount: type === "savings" ? signedAmount.toString() : form.amount,
       date: form.date,
       account: form.account,
       category: form.category,
@@ -134,11 +137,11 @@ export default function MovementForm({
           <div>
             <h3>Agregar movimiento</h3>
             <p className={styles.muted}>
-              Registra ingresos, gastos o transferencias con su categoría.
+              Registra ingresos, gastos o transferencias con su categoria.
             </p>
           </div>
           <button type="button" className={styles.close} onClick={onClose}>
-            ✕
+            x
           </button>
         </div>
 
@@ -148,15 +151,40 @@ export default function MovementForm({
               <button
                 key={item.id}
                 type="button"
-                className={
-                  item.id === type ? styles.toggleActive : styles.toggle
-                }
+                className={item.id === type ? styles.toggleActive : styles.toggle}
                 onClick={() => setType(item.id)}
               >
                 {item.label}
               </button>
             ))}
           </div>
+
+          {type === "savings" && (
+            <div className={styles.toggleGroup}>
+              <button
+                type="button"
+                className={
+                  savingsDirection === "in"
+                    ? styles.toggleActive
+                    : styles.toggle
+                }
+                onClick={() => setSavingsDirection("in")}
+              >
+                Entrada
+              </button>
+              <button
+                type="button"
+                className={
+                  savingsDirection === "out"
+                    ? styles.toggleActive
+                    : styles.toggle
+                }
+                onClick={() => setSavingsDirection("out")}
+              >
+                Salida
+              </button>
+            </div>
+          )}
 
           <div className={styles.formGrid}>
             <label className={styles.field}>
@@ -165,9 +193,7 @@ export default function MovementForm({
                 type="text"
                 placeholder="$0.00"
                 value={form.amount}
-                onChange={(event) =>
-                  updateField("amount", event.target.value)
-                }
+                onChange={(event) => updateField("amount", event.target.value)}
                 aria-invalid={Boolean(errors.amount)}
               />
               {errors.amount && (
@@ -182,9 +208,7 @@ export default function MovementForm({
                 onChange={(event) => updateField("date", event.target.value)}
                 aria-invalid={Boolean(errors.date)}
               />
-              {errors.date && (
-                <em className={styles.error}>{errors.date}</em>
-              )}
+              {errors.date && <em className={styles.error}>{errors.date}</em>}
             </label>
             <label className={styles.field}>
               <span>Cuenta</span>
@@ -204,7 +228,7 @@ export default function MovementForm({
               )}
             </label>
             <label className={styles.field}>
-              <span>Categoría</span>
+              <span>Categoria</span>
               <select
                 value={form.category}
                 onChange={(event) => updateField("category", event.target.value)}
@@ -224,14 +248,12 @@ export default function MovementForm({
           </div>
 
           <label className={styles.field}>
-            <span>Descripción</span>
+            <span>Descripcion</span>
             <input
               type="text"
-              placeholder="Ej. Pago de nómina"
+              placeholder="Ej. Pago de nomina"
               value={form.description}
-              onChange={(event) =>
-                updateField("description", event.target.value)
-              }
+              onChange={(event) => updateField("description", event.target.value)}
               aria-invalid={Boolean(errors.description)}
             />
             {errors.description && (
@@ -240,7 +262,7 @@ export default function MovementForm({
           </label>
 
           <div className={styles.categoryStrip}>
-            <span>Tipos de categoría</span>
+            <span>Tipos de categoria</span>
             <div className={styles.categoryChips}>
               {categoryGroups
                 .filter((group) => group.type === type)
@@ -265,3 +287,4 @@ export default function MovementForm({
     </div>
   );
 }
+

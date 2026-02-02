@@ -223,13 +223,23 @@ export default function AccountsPage() {
     (sum, account) => sum + parseAmount(account.balance),
     0
   );
+  const totalSavings = accounts.reduce((sum, account) => {
+    if (account.type !== "Ahorro") return sum;
+    return sum + parseAmount(account.balance);
+  }, 0);
+  const totalLiquid = totalAccounts - totalSavings;
   const movementImpact = movements.reduce((sum, movement) => {
     const amount = parseAmount(movement.amount);
     if (movement.type === "income") return sum + amount;
     if (movement.type === "expense") return sum - amount;
     return sum;
   }, 0);
-  const totalAvailable = totalAccounts + movementImpact;
+  const savingsMovement = movements.reduce((sum, movement) => {
+    if (movement.type !== "savings") return sum;
+    return sum + parseAmount(movement.amount);
+  }, 0);
+  const totalAvailable = totalLiquid + movementImpact;
+  const totalSavingsCombined = totalSavings + savingsMovement;
 
   const filteredMovements = movements.filter((movement) => {
     if (filters.type !== "all" && movement.type !== filters.type) {
@@ -296,9 +306,16 @@ export default function AccountsPage() {
           </div>
           <div className={formStyles.listRow}>
             <div className={formStyles.listMeta}>
+              <strong>Ahorro separado</strong>
+              <span className={formStyles.hint}>No se suma a disponibilidad</span>
+            </div>
+            <strong>{formatAmount(totalSavingsCombined)}</strong>
+          </div>
+          <div className={formStyles.listRow}>
+            <div className={formStyles.listMeta}>
               <strong>Disponibilidad</strong>
               <span className={formStyles.hint}>
-                Saldos + movimientos registrados
+                Saldos liquidos + movimientos registrados
               </span>
             </div>
             <strong>{formatAmount(totalAvailable)}</strong>
@@ -453,7 +470,14 @@ export default function AccountsPage() {
               </div>
               <strong
                 style={{
-                  color: movement.type === "expense" ? "#b63a2f" : "inherit",
+                  color:
+                    movement.type === "expense"
+                      ? "#b63a2f"
+                      : movement.type === "savings"
+                      ? parseAmount(movement.amount) < 0
+                        ? "#b67a2f"
+                        : "#0b6b4f"
+                      : "inherit",
                 }}
               >
                 {movement.type === "expense"

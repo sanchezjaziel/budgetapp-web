@@ -51,7 +51,17 @@ export default function Home() {
     (sum, account) => sum + parseAmount(account.balance),
     0
   );
-  const totalAvailable = totalAccounts + incomeTotal - expenseTotal;
+  const totalSavings = accounts.reduce((sum, account) => {
+    if (account.type !== "Ahorro") return sum;
+    return sum + parseAmount(account.balance);
+  }, 0);
+  const totalLiquid = totalAccounts - totalSavings;
+  const savingsMovement = movements.reduce((sum, movement) => {
+    if (movement.type !== "savings") return sum;
+    return sum + parseAmount(movement.amount);
+  }, 0);
+  const totalSavingsCombined = totalSavings + savingsMovement;
+  const totalAvailable = totalLiquid + incomeTotal - expenseTotal;
 
   const baseCurrency = accounts[0]?.currency || "MXN";
 
@@ -119,7 +129,12 @@ export default function Home() {
             <div className={styles.statCard}>
               <p>Disponible</p>
               <strong>{formatAmount(totalAvailable, baseCurrency)}</strong>
-              <span>Saldo total en cuentas</span>
+              <span>Sin ahorro separado</span>
+            </div>
+            <div className={styles.statCard}>
+              <p>Ahorro total</p>
+              <strong>{formatAmount(totalSavingsCombined, baseCurrency)}</strong>
+              <span>Cuentas ahorro + movimientos</span>
             </div>
           </div>
         </div>
@@ -244,6 +259,15 @@ export default function Home() {
               <div>
                 <p>Saldo total</p>
                 <span>{formatAmount(totalAccounts, baseCurrency)}</span>
+              </div>
+              <div className={styles.progress}>
+                <div style={{ width: "100%" }} />
+              </div>
+            </div>
+            <div className={styles.progressRow}>
+              <div>
+                <p>Ahorro separado</p>
+                <span>{formatAmount(totalSavingsCombined, baseCurrency)}</span>
               </div>
               <div className={styles.progress}>
                 <div style={{ width: "100%" }} />
